@@ -1,0 +1,48 @@
+# {{ ansible_managed }}
+# Basic settings for running in production. Change accordingly before deploying the server.
+
+# Database
+
+# The database vendor.
+db={{ keycloak_database }}
+db-username={{ keycloak_psql_username }}
+db-password={{ keycloak_psql_password }}
+db-url=jdbc:postgresql://{{ keycloak_psql_hostname }}:{{ keycloak_psql_port }}/{{ keycloak_psql_dbname }}
+
+# HTTP
+http-enabled={{ keycloak_http_enabled | bool | lower }}
+http-port={{ keycloak_http_port }}
+
+{% if keycloak_https_enabled %}
+# HTTPS
+https-enabled={{ keycloak_https_enabled | bool | lower }}
+https-port={{ keycloak_https_port }}
+
+{% if keycloak_https_mode == "cert" %}
+https-certificate-file={{ keycloak_https_crt_path}}
+https-certificate-key-file={{ keycloak_https_key_path }}
+{% endif %}
+
+{% if keycloak_https_mode == "jks" %}
+https-key-store-file={{ keycloak_https_jks_path }}
+https-key-store-password={{ keycloak_https_jks_pass }}
+{% endif %}
+{% endif %}
+
+{% if keycloak_proxy_headers is defined and keycloak_proxy_headers | length > 1 %}
+# The proxy address forwarding mode if the server is behind a reverse proxy. Ref: https://www.keycloak.org/server/reverseproxy#_configure_the_reverse_proxy_headers
+proxy-headers={{ keycloak_proxy_headers }}
+{% endif %}
+
+{% if keycloak_proxy_headers is defined and keycloak_proxy_headers | length > 1 %}
+# The proxy address forwarding mode if the server is behind a reverse proxy. Ref: https://www.keycloak.org/server/reverseproxy#_configure_the_reverse_proxy_headers
+proxy-headers={{ keycloak_proxy_headers }}
+{% endif %}
+
+{% if keycloak_spi is defined and keycloak_spi | length > 0 %}
+# Do not attach route to cookies and rely on the session affinity capabilities from reverse proxy
+spi-sticky-session-encoder-infinispan-should-attach-route={{ keycloak_spi  | bool }}
+{% endif %}
+
+# Hostname for the Keycloak server.
+hostname={{ keycloak_hostname }}

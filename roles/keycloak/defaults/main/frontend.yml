@@ -1,0 +1,24 @@
+---
+
+keycloak_http_enabled: true
+keycloak_http_port: 8080
+
+keycloak_https_enabled: false
+keycloak_https_port: 8443
+keycloak_https_mode: "cert" # jks or cert
+keycloak_https_protocols: "{{ keycloak_protocols }}"
+keycloak_https_ciphersuites: "{{ keycloak_ciphersuites }}"
+keycloak_https_redirect_enabled: false
+
+keycloak_https_crt_file: ""
+keycloak_https_crt_path: "{{ keycloak_service_path }}/ssl/server.crt.pem"
+keycloak_https_key_file: ""
+keycloak_https_key_pass: ""
+keycloak_https_key_path: "{{ keycloak_service_path }}/ssl/server.key.pem"
+
+keycloak_https_jks_file: ""
+keycloak_https_jks_pass: ""
+keycloak_https_jks_path: "{{ keycloak_service_path }}/ssl/keycloak_cert.jks"
+
+# keycloak_http_hostname_strict:
+# keycloak_https_hostname_strict:

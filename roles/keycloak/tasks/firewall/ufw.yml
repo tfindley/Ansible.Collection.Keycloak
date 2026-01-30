@@ -1,0 +1,154 @@
+---
+# tasks file for keycloak
+# TODO: Check we need both inbound and outbound on all rules
+
+# - name: "UFW - Configure kernel to keep connections alive when touching UFW"
+#   become: true
+#     name: net.netfilter.nf_conntrack_tcp_be_liberal
+#     value: 1
+#     state: present
+#     sysctl_set: true
+#     reload: true
+
+- name: "UFW - Enable UFW and allow port 22 inbound"
+  become: true
+  community.general.ufw:
+    rule: allow
+    port: 22
+    proto: tcp
+    direction: in
+    state: enabled
+
+- name: UFW - Configure HTTP firewall ports inbound
+  become: true
+  notify: "UFW Reload"
+  when:
+    - keycloak_http_enabled  | bool
+  community.general.ufw:
+    rule: allow
+    direction: in
+    port: "{{ keycloak_http_port }}"
+    proto: tcp
+    comment: "Keycloak HTTP Port Inbound"
+
+- name: UFW - Configure HTTP firewall ports outbound
+  become: true
+  notify: "UFW Reload"
+  when:
+    - keycloak_http_enabled  | bool
+  community.general.ufw:
+    rule: allow
+    direction: out
+    port: "{{ keycloak_http_port }}"
+    proto: tcp
+    comment: "Keycloak HTTP Port Outbound"
+
+- name: UFW - Configure HTTPS firewall ports inbound
+  become: true
+  notify: "UFW Reload"
+  when:
+    - keycloak_https_enabled | bool
+    - not keycloak_https_redirect_enabled | bool
+  community.general.ufw:
+    rule: allow
+    direction: in
+    port: "{{ keycloak_https_port }}"
+    proto: tcp
+    comment: "Keycloak HTTPS Port Inbound"
+
+- name: UFW - Configure HTTPS firewall ports outbound
+  become: true
+  notify: "UFW Reload"
+  when:
+    - keycloak_https_enabled | bool
+    - not keycloak_https_redirect_enabled | bool
+  community.general.ufw:
+    rule: allow
+    direction: out
+    port: "{{ keycloak_https_port }}"
+    proto: tcp
+    comment: "Keycloak HTTPS Port Outbound"
+
+- name: UFW - Redirect - Configure HTTPS Redirect
+  become: true
+  notify: "UFW Reload"
+  when:
+    - keycloak_https_enabled | bool
+    - keycloak_https_redirect_enabled | bool
+  ansible.builtin.blockinfile:
+    path: '/etc/ufw/before.rules'
+    insertbefore: "# Don't delete these requied lines, otherwise there will be errors"
+    marker_begin: "HTTPS_Begin"
+    marker_end: "HTTPS_End"
+    block: |
+      # HTTPS redirect
+      *nat
+      :PREROUTING ACCEPT [0:0]
+      -A PREROUTING -p tcp --dport 443 -j REDIRECT --to-port {{ keycloak_https_port }}
+      COMMIT
+
+- name: UFW - Configure UDP port for MPING inbound
+  become: true
+  notify: "UFW Reload"
+  when:
+    - keycloak_cluster_enabled | bool
+    - keycloak_cluster_mode == "udp"
+  community.general.ufw:
+    rule: allow
+    direction: in
+    port: "{{ keycloak_jgroups_mcast_port }}"
+    proto: udp
+    comment: "Keycloak Cluster MPING Port Inbound"
+
+- name: UFW - Configure UDP port for MPING outbound
+  become: true
+  notify: "UFW Reload"
+  when:
+    - keycloak_cluster_enabled | bool
+    - keycloak_cluster_mode == "udp"
+  community.general.ufw:
+    rule: allow
+    direction: out
+    port: "{{ keycloak_jgroups_mcast_port }}"
+    proto: udp
+    comment: "Keycloak Cluster MPING Port Outbound"
+
+- name: UFW - Configure JGroups firewall ports inbound
+  become: true
+  notify: "UFW Reload"
+  community.general.ufw:
+    rule: allow
+    direction: in
+    port: "{{ keycloak_jgroups_port }}"
+    proto: tcp
+    comment: "Keycloak JGroups Port Inbound"
+
+- name: UFW - Configure JGroups firewall ports outbound
+  become: true
+  notify: "UFW Reload"
+  community.general.ufw:
+    rule: allow
+    direction: out
+    port: "{{ keycloak_jgroups_port }}"
+    proto: tcp
+    comment: "Keycloak JGroups Port Outbound"
+
+- name: UFW - Configure AJP Firewall ports inbound
+  become: true
+  notify: "UFW Reload"
+  community.general.ufw:
+    rule: allow
+    direction: in
+    port: "{{ keycloak_ajp_port }}"
+    proto: tcp
+    comment: "Keycloak AJP Port Inbound"
+
+- name: UFW - Configure AJP Firewall ports outbound
+  become: true
+  notify: "UFW Reload"
+  community.general.ufw:
+    rule: allow
+    direction: out
+    port: "{{ keycloak_ajp_port }}"
+    proto: tcp
+    comment: "Keycloak AJP Port Outbound"

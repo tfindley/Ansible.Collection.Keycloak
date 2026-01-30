@@ -1,0 +1,228 @@
+---
+# tasks file for keycloak
+
+- name: Assert - Run preflight assertion checks - PostgreSQL Variables
+  become: false
+  ansible.builtin.assert:
+    that:
+      - keycloak_psql_dbname is defined and keycloak_psql_dbname | length > 0
+      - keycloak_psql_hostname is defined and keycloak_psql_hostname | length > 0
+      - keycloak_psql_username is defined and keycloak_psql_username | length > 0
+      - keycloak_psql_password is defined and keycloak_psql_password | length > 0
+    quiet: true
+    fail_msg: "postresql variables must be defined"
+    success_msg: "{{ 'PostgresSQL variables OK' }}"
+
+- name: Assert - Run preflight assertion checks - Keycloak Variables
+  become: false
+  when:
+    - keycloak_initialize_trigger
+  ansible.builtin.assert:
+    that:
+      - keycloak_initialize_admin_user is defined
+      - keycloak_initialize_admin_user | length > 0
+    quiet: true
+    fail_msg: "The console administrator username must be defined. Please set the keycloak_initialize_admin_user variable string"
+    success_msg: "{{ 'Console administrator username OK' }}"
+
+- name: Assert - Validate admin console password
+  become: false
+  when:
+    - keycloak_initialize_trigger
+  ansible.builtin.assert:
+    that:
+      - keycloak_initialize_admin_pass is defined
+      - keycloak_initialize_admin_pass | length > 12
+      - keycloak_initialize_admin_pass != "changeme"
+    quiet: true
+    fail_msg: "The console administrator password is empty or invalid. Please set the keycloak_initialize_admin_pass variable to a 12+ char long string"
+    success_msg: "{{ 'Console administrator password OK' }}"
+
+- name: Assert - Check Python3 Version
+  register: _keycloak_python3_version
+  become: false
+  failed_when: _keycloak_python3_version.stdout | float >= '3.7' | float
+  changed_when: false
+  ansible.builtin.command:
+    cmd: "python3 -V | cut -d ' ' -f 2"
+
+- name: Assert - Install required python module to perform psql checks
+  become: true
+  ansible.builtin.package:
+    name: python3-psycopg2
+    state: present
+
+- name: Assert - PostgreSQL ping dbsrv server using provided credentials
+  register: _keycloak_psql_check
+  community.postgresql.postgresql_ping:
+    login_db: "{{ keycloak_psql_dbname }}"
+    login_host: "{{ keycloak_psql_hostname }}"
+    login_port: "{{ keycloak_psql_port | int }}"     # default port is 5432
+    login_user: "{{ keycloak_psql_username }}"
+    login_password: "{{ keycloak_psql_password }}"
+    ca_cert: "{{ keycloak_psql_cert | default(omit) }}"
+    ssl_mode: "{{ keycloak_psql_sslmode | default(omit) }}"      # default mode is prefer
+  # failed_when: not _keycloak_psql_check.is_available
+
+- name: Assert - Fail if DB is not available
+  ansible.builtin.assert:
+    that:
+      - _keycloak_psql_check.is_available
+    fail_msg: >
+      Database ({{ keycloak_psql_hostname }}:{{ keycloak_psql_port }}/{{ keycloak_psql_dbname }})
+      is not accessible from this host ({{ ansible_default_ipv4.address }})
+    success_msg: "{{ 'PostgresSQL connection OK' }}"
+
+- name: Assert - Run preflight assertion checks - PostgreSQL Server Version
+  ansible.builtin.assert:
+    that:
+      - _keycloak_psql_check.server_version.major >= 10
+    fail_msg: "PostgreSQL server is unreachable or does not meet the minimum required version"
+    success_msg: "{{ 'PostgresSQL version OK' }}"
+
+
+# Check the database for existing users - Query
+- name: Assert - Execute DB query against Postgresql to check for users
+  register: _keycloak_query_usercount
+  failed_when: >
+    (keycloak_initialize_trigger and not _keycloak_query_usercount.failed) or
+    (not keycloak_initialize_trigger and _keycloak_query_usercount.failed)
+  community.postgresql.postgresql_query:
+    login_db: "{{ keycloak_psql_dbname }}"
+    login_host: "{{ keycloak_psql_hostname }}"
+    login_port: "{{ keycloak_psql_port | int }}"     # default port is 5432
+    login_user: "{{ keycloak_psql_username }}"
+    login_password: "{{ keycloak_psql_password }}"
+    ca_cert: "{{ keycloak_psql_cert | default(omit) }}"
+    ssl_mode: "{{ keycloak_psql_sslmode | default(omit) }}"      # default mode is prefer
+    query: 'SELECT COUNT(*) FROM public.user_entity'
+
+# Check the database for existing users - Check result
+- name: Assert - Check if users already exist in the database
+  when:
+    - keycloak_initialize_trigger
+    - _keycloak_query_usercount.query_result is defined
+  ansible.builtin.assert:
+    that:
+      - _keycloak_query_usercount.query_result[0].count < 1
+
+- name: Assert - Run preflight assertion checks - Proxy Headers
+  become: false
+  when:
+    - keycloak_proxy_headers is defined
+    - keycloak_proxy_headers != none
+  vars:
+    proxy_headers_options:
+      - 'forwarded'
+      - 'xforwarded'
+  ansible.builtin.assert:
+    that:
+      - keycloak_proxy_headers in proxy_headers_options
+    quiet: true
+    fail_msg: "Proxy must be set to edge, reencrypt or passthrough"
+
+- name: Assert - Run preflight assertion checks -HTTP/HTTPS
+  become: false
+  when: keycloak_https_enabled
+  ansible.builtin.assert:
+    that:
+      - keycloak_https_enabled or keycloak_http_enabled
+    quiet: true
+    fail_msg: "HTTP or HTTPS must be enabled"
+
+- name: Assert - Run preflight assertion checks - HTTPS
+  become: false
+  when:
+    - keycloak_https_enabled
+  ansible.builtin.assert:
+    that:
+      - keycloak_https_mode is defined and keycloak_https_mode | length > 0
+      - keycloak_https_mode == "cert" or keycloak_https_mode == "jks"
+    quiet: true
+    fail_msg: "keycloak_https_mode must be defined, and be set to jks or cert"
+    success_msg: "{{ 'HTTPS mode set correctly' }}"
+
+
+- name: Assert - Run preflight assertion checks - hostnames
+  become: false
+  when:
+    - keycloak_hostname_admin is defined and keycloak_hostname_admin | length > 1
+  ansible.builtin.assert:
+    that:
+      - keycloak_hostname | ansible.builtin.url
+      - keycloak_hostname_admin | ansible.builtin.url
+    quiet: true
+    fail_msg: "keycloak_hostname and keycloak_hostname_admin must be URLs"
+    success_msg: "{{ 'hostnames are URLS' }}"
+
+# - name: Assert - Check certificate files (Cert)
+#   block:
+
+#     - name: "Assert - Check certificate file"
+#       ansible.builtin.stat:
+#         path: "{{ keycloak_https_crt_path }}"
+#       register: check_https_cert_file
+#       failed_when: not check_https_cert_file.stat.exists
+
+#     - name: "Assert - Check key file"
+#       ansible.builtin.stat:
+#         path: "{{ keycloak_https_key_path }}"
+#       register: check_https_key_file
+#       failed_when: not check_https_key_file.stat.exists
+
+#   when:
+#     - keycloak_https_enabled
+#     - keycloak_https_mode == "cert"
+
+# - name: Assert - Check certificate files (Cert)
+#   block:
+
+#     - name: "Assert - Check JKS file exists"
+#       ansible.builtin.stat:
+#         path: "{{ keycloak_https_jks_path }}"
+#       register: check_https_jks_file
+#       failed_when: not check_https_jks_file.stat.exists
+
+#     - name: Assert - Run preflight assertion checks - HTTPS
+#       ansible.builtin.assert:
+#         that:
+#           - keycloak_https_jks_pass is defined and keycloak_https_jks_pass | length > 0
+#         quiet: true
+#         fail_msg: "keycloak_https_jks_pass must be defined"
+
+#   when:
+#     - keycloak_https_enabled
+#     - keycloak_https_mode == "jks"
+
+- name: Assert - Cluster checks
+  become: false
+  when:
+    - keycloak_cluster_enabled
+  block:
+
+    - name: Assert - Run preflight assert checks for replication host count
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts | length >= 2
+        fail_msg: "Clustering is designed for 2 or more hosts. Please adjust your inventory."
+
+    - name: Assert - Check Clustering requirements
+      ansible.builtin.assert:
+        that:
+          - keycloak_cluster_mode == "tcp" or keycloak_cluster_mode == "udp"
+        quiet: true
+
+    - name: Assert - Check Clustering symmetric key requirements
+      when:
+        - keycloak_cluster_encryption
+      ansible.builtin.assert:
+        that:
+          - keycloak_cluster_symkey_path is defined and keycloak_cluster_symkey_path | length > 0
+          - keycloak_cluster_symkey_pass is defined and keycloak_cluster_symkey_pass | length > 0
+          - keycloak_cluster_symkey_cn is defined and keycloak_cluster_symkey_cn | length > 0
+          - keycloak_cluster_symkey_ou is defined and keycloak_cluster_symkey_ou | length > 0
+          - keycloak_cluster_symkey_o is defined and keycloak_cluster_symkey_o | length > 0
+          - keycloak_cluster_symkey_l is defined and keycloak_cluster_symkey_l | length > 0
+          - keycloak_cluster_symkey_st is defined and keycloak_cluster_symkey_st | length > 0
+          - keycloak_cluster_symkey_c is defined and keycloak_cluster_symkey_c | length > 0
+        quiet: true

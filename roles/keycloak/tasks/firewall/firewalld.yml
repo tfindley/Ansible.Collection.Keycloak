@@ -1,0 +1,54 @@
+---
+# tasks file for keycloak
+
+- name: Firewalld - Configure HTTP firewall ports
+  ansible.posix.firewalld:
+    port: "{{ keycloak_http_port }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+  become: true
+  notify: "FirewallD Reload"
+  when:
+    - keycloak_http_enabled  | bool
+
+- name: Firewalld - Configure HTTPS firewall ports
+  ansible.posix.firewalld:
+    port: "{{ keycloak_https_port }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+  become: true
+  notify: "FirewallD Reload"
+  when:
+    - keycloak_https_enabled | bool
+
+- name: Firewalld - Configure UDP port for MPING
+  ansible.posix.firewalld:
+    port: "{{ keycloak_jgroups_mcast_port }}/udp"
+    permanent: true
+    state: enabled
+    immediate: true
+  become: true
+  when:
+    - keycloak_cluster_enabled | bool
+    - keycloak_cluster_mode == "udp"
+  notify: "FirewallD Reload"
+
+- name: Firewalld - Configure JGroups firewall ports
+  ansible.posix.firewalld:
+    port: "{{ keycloak_jgroups_port }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+  become: true
+  notify: "FirewallD Reload"
+
+- name: Firewalld - Configure AJP firewall ports
+  ansible.posix.firewalld:
+    port: "{{ keycloak_ajp_port }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+  become: true
+  notify: "FirewallD Reload"

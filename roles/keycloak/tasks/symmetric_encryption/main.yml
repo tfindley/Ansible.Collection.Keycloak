@@ -1,0 +1,33 @@
+---
+- name: Keycloak.SymetricEncryption - Check if file exists
+  register: _keycloak_symkey_jks_file
+  ansible.builtin.stat:
+    path: "{{ keycloak_cluster_symkey_path }}"
+
+- name: Keycloak.SymetricEncryption - Ensure directories exist
+  when: not _keycloak_symkey_jks_file.stat.exists
+  ansible.builtin.file:
+    path: "{{ keycloak_cluster_symkey_path | dirname }}"
+    state: directory
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0700'
+
+- name: Keycloak.SymetricEncryption - Handoff to KeyGen
+  run_once: true
+  when: not _keycloak_symkey_jks_file.stat.exists
+  ansible.builtin.include_tasks: symmetric_encryption/genkey.yml
+
+- name: Keycloak.SymetricEncryption - Re-run file check
+  register: _keycloak_symkey_jks_file
+  ansible.builtin.stat:
+    path: "{{ keycloak_cluster_symkey_path }}"
+
+- name: Keycloak.SymetricEncryption - Copy file with owner and permissions
+  when: not _keycloak_symkey_jks_file.stat.exists
+  ansible.builtin.copy:
+    src: /tmp/keycloak_symkey.jks
+    dest: "{{ keycloak_cluster_symkey_path }}"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0600'

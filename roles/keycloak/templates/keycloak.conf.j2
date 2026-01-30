@@ -1,0 +1,84 @@
+# {{ ansible_managed }}
+# Basic settings for running in production. Change accordingly before deploying the server.
+
+# Database
+
+# The database vendor.
+db={{ keycloak_database }}
+db-username={{ keycloak_psql_username }}
+db-password={{ keycloak_psql_password }}
+db-url=jdbc:postgresql://{{ keycloak_psql_hostname }}:{{ keycloak_psql_port }}/{{ keycloak_psql_dbname }}
+
+# Caching
+cache=ispn
+cache-config-file=cache-ispn.xml
+
+# Observability
+health-enabled={{ keycloak_observability_health | bool | lower }}
+metrics-enabled={{ keycloak_observability_metrics | bool | lower }}
+
+# HTTP
+http-enabled={{ keycloak_http_enabled | bool | lower }}
+http-port={{ keycloak_http_port }}
+
+{% if keycloak_https_enabled %}
+# HTTPS
+https-enabled=true
+https-port={{ keycloak_https_port }}
+https-protocols={{ keycloak_https_protocols }}
+https-cipher-suites={% for suite in keycloak_https_ciphersuites -%}{{ suite }}{% if not loop.last %},{% endif %}{%- endfor %}
+
+{% if keycloak_https_mode == "cert" %}
+https-certificate-file={{ keycloak_https_crt_path}}
+https-certificate-key-file={{ keycloak_https_key_path }}
+{% endif %}
+
+{% if keycloak_https_mode == "jks" %}
+https-key-store-file={{ keycloak_https_jks_path }}
+https-key-store-password={{ keycloak_https_jks_pass }}
+{% endif %}
+{% endif %}
+
+{% if keycloak_proxy_headers is defined and keycloak_proxy_headers | length > 1 %}
+# The proxy address forwarding mode if the server is behind a reverse proxy. Ref: https://www.keycloak.org/server/reverseproxy#_configure_the_reverse_proxy_headers
+proxy-headers={{ keycloak_proxy_headers }}
+{% endif %}
+
+{% if keycloak_proxy_protocol_enabled | bool %}
+# Enable the HAProxy Protocol - ref: https://www.keycloak.org/server/reverseproxy#_proxy_protocol
+proxy-protocol-enabled={{ keycloak_proxy_protocol_enabled | bool | lower }}
+{% endif %}
+
+{% if keycloak_spi is defined and keycloak_spi | length > 0 %}
+# Do not attach route to cookies and rely on the session affinity capabilities from reverse proxy - ref: https://www.keycloak.org/server/reverseproxy#_enable_sticky_sessions
+spi-sticky-session-encoder-infinispan-should-attach-route={{ keycloak_spi  | bool | lower }}
+{% endif %}
+
+# Hostname for the Keycloak server.
+hostname={{ keycloak_hostname }}
+{% if keycloak_hostname_admin is defined and keycloak_hostname_admin | length > 1 %}
+hostname-admin={{ keycloak_hostname_admin }}
+{% endif %}
+# Debug options below. Use these if you're having issues accessing the WUI admin portal
+{% if keycloak_http_hostname_strict is defined and keycloak_http_hostname_strict | length > 0 -%}
+hostname-strict={{ keycloak_http_hostname_strict | bool }}
+{%- endif %}
+{% if keycloak_https_hostname_strict is defined and keycloak_https_hostname_strict | length > 0 -%}
+hostname-strict-https={{ keycloak_https_hostname_strict | bool }}
+{%- endif %}
+{% if keycloak_hostname_admin_url is defined and keycloak_hostname_admin_url | length > 0 -%}
+hostname-admin-url={{ keycloak_hostname_admin_url }}
+{%- endif %}
+
+{% if keycloak_truststore_paths is defined and keycloak_truststore_paths is sequence %}
+truststore-paths={% for path in keycloak_truststore_paths %}{{ path }}{% if not loop.last %},{% endif %}{% endfor %}
+{% endif %}
+
+{% if keycloak_log_enabled %}
+# Logging
+log-format=%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%c] (%t) %s%e%n
+log={{ keycloak_log_output }}
+log-level={{ keycloak_log_level }}
+log-file={{ keycloak_log_file }}
+log-format={{ keycloak_log_format }}
+{% endif %}

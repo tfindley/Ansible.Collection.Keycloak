@@ -1,0 +1,76 @@
+---
+- name: Keycloak Cluster deployment
+  become: true
+  gather_facts: true
+  hosts:
+    - vm-devsso01.vib.local
+    - vm-devsso02.vib.local
+  vars:
+    keycloak_java_version: 23
+    keycloak_service_user: keycloak
+    keycloak_service_group: keycloak
+    keycloak_service_path: "/opt/keycloak"
+    _keycloak_prereq_install:
+      Debian:
+        - "openjdk-{{ keycloak_java_version }}-jre-headless"
+        - expect
+      RedHat:
+        - "java-{{ keycloak_java_version }}-openjdk-headless"
+        - expect
+    keycloak_prereq_install: "{{ _keycloak_prereq_install[ansible_os_family] }}"
+
+
+  tasks:
+
+    - name: Keycloak.Main - Gather service facts
+      ansible.builtin.service_facts:
+
+
+    - name: Stop Keycloak Service
+      become: true
+      when:
+        - ansible_facts.services['keycloak.service'].state == 'running'
+      ansible.builtin.service:
+        name: keycloak
+        state: stopped
+        enabled: false
+
+    - name: Remove service file
+      become: true
+      when:
+        - "'keycloak.service' in services"
+      ansible.builtin.file:
+        path: "/etc/systemd/system/keycloak.service"
+        state: absent
+
+    - name: Remove Keycloak installation
+      become: true
+      when:
+        - "'keycloak.service' in services"
+      ansible.builtin.file:
+        path: "{{ keycloak_service_path }}"
+        state: absent
+
+    - name: Keycloak.User - Remove Keycloak user
+      become: true
+      ansible.builtin.user:
+        name: "{{ keycloak_service_user }}"
+        state: absent
+
+    - name: Keycloak.User - Remove Keycloak user group
+      become: true
+      ansible.builtin.group:
+        name: "{{ keycloak_service_group }}"
+        state: absent
+
+    - name: Uninstall prereqs
+      become: true
+      ansible.builtin.package:
+        name: "{{ item }}"
+        state: removed
+      loop: "{{ keycloak_prereq_install }}"
+
+    - name: Daemon Reload
+      become: true
+      ansible.builtin.systemd:
+        daemon_reload: true

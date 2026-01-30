@@ -1,0 +1,6 @@
+---
+keycloak_psql_dbname: ""
+keycloak_psql_port: 5432
+keycloak_psql_hostname: ""
+keycloak_psql_username: ""
+keycloak_psql_password: ""

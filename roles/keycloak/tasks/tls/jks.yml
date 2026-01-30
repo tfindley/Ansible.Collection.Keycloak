@@ -1,0 +1,41 @@
+# Task file for keycloak
+---
+
+- name: TLS.JKS - Ensure key directory exist
+  ansible.builtin.file:
+    path: "{{ keycloak_https_jks_path | dirname }}"
+    state: directory
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0700'
+
+- name: TLS.JKS - JKS provided by user
+  when:
+    - keycloak_https_jks_file defined and keycloak_https_jks_file | length > 0
+    - not keycloak_https_crt_file is defined and keycloak_https_crt_file | length == 0
+    - not keycloak_https_key_file is defined and keycloak_https_key_file | length == 0
+  block:
+    - name: TLS.JKS - Copy JKS File
+      ansible.builtin.copy:
+        dest: "{{ keycloak_https_jks_path }}"
+        content: "{{ keycloak_https_jks_file }}"
+        owner: "{{ keycloak_service_user }}"
+        group: "{{ keycloak_service_group }}"
+        mode: '0600'
+        backup: true
+      notify: "Keycloak Restart"
+
+- name: TLS.JKS - Cert files provided by user
+  when:
+    - not keycloak_https_jks_file is defined and keycloak_https_jks_file | length == 0
+    - keycloak_https_crt_file is defined and keycloak_https_crt_file | length > 0
+    - keycloak_https_key_file is defined and keycloak_https_key_file | length > 0
+  block:
+    - name: Create a key store for the given certificate (inline)
+      community.general.java_keystore:
+        name: hostcert
+        certificate: "{{ keycloak_java_keystore_cert_cert }}"
+        private_key: "{{ keycloak_java_keystore_cert_key }}"
+        private_key_passphrase: "{{ keycloak_https_key_pass }}"
+        password: "{{ keycloak_https_jks_pass }}"
+        dest: "{{ keycloak.https.jks.path }}"

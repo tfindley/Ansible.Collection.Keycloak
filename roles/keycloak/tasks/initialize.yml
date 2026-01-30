@@ -1,0 +1,48 @@
+---
+# tasks file for keycloak
+
+- name: Config - Copy basic Configuration file for initialization
+  become: true
+  ansible.builtin.template:
+    src: keycloak.conf.init.j2
+    dest: "{{ keycloak_service_path }}/latest/conf/keycloak.conf"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0600'
+
+- name: Initialize - Create a new and optimized server image # noqa: no-changed-when
+  become: true
+  become_user: "{{ keycloak_service_user }}"
+  ansible.builtin.command: /opt/keycloak/latest/bin/kc.sh build
+  notify:
+    - "Enforce directroy permissions"
+
+- name: Initialize - Run initialization script # noqa: no-changed-when
+  become: true
+  become_user: "{{ keycloak_service_user }}"
+  ansible.builtin.shell: |
+    set timeout 50
+    set env(KEYCLOAK_ADMIN) "{{ keycloak_initialize_admin_user }}"
+    set env(KEYCLOAK_ADMIN_PASSWORD) "{{ keycloak_initialize_admin_pass }}"
+
+    spawn /opt/keycloak/latest/bin/kc.sh start --optimized
+    expect_before {
+      timeout {
+        send \x03
+        error "initialization failed"
+        exit 1 }
+      eof {
+        exit 1
+        }
+    }
+
+    expect {
+      "*Added user '{{ keycloak_initialize_admin_user }}' to realm 'master'" {
+        sleep 2
+        send \x03
+        exit 0
+      }
+    }
+
+  args:
+    executable: /usr/bin/expect

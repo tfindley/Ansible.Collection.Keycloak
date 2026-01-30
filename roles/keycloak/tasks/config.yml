@@ -1,0 +1,57 @@
+---
+# tasks file for keycloak
+
+- name: Config - Copy Configuration file
+  become: true
+  notify:
+    - "New Keycloak Image"
+    - "Enforce directroy permissions"
+    - "Keycloak Restart"
+  ansible.builtin.template:
+    src: keycloak.conf.j2
+    dest: "{{ keycloak_service_path }}/latest/conf/keycloak.conf"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0600'
+    backup: true
+
+- name: Config - Deploy Keycloak Service file
+  become: true
+  notify:
+    - "Daemon Reload"
+    - "Keycloak Restart"
+  ansible.builtin.template:
+    src: keycloak.service.j2
+    dest: "/etc/systemd/system/keycloak.service"
+    owner: "root"
+    group: "root"
+    mode: '0755'
+
+# Disabled for now due to changes in Quarkus implementation
+# - name: Config - Deploy Quarkus configuration
+#   become: true
+#   notify:
+#     - "New Keycloak Image"
+#     - "Enforce directroy permissions"
+#     - "Keycloak Restart"
+#   ansible.builtin.template:
+#     src: quarkus.properties.j2
+#     dest: "{{ keycloak_service_path }}/latest/conf/quarkus.properties"
+#     owner: "{{ keycloak_service_user }}"
+#     group: "{{ keycloak_service_group }}"
+#     mode: '0600'
+
+
+- name: Config - Infinispan Cache configuration
+  become: true
+  notify:
+    - "New Keycloak Image"
+    - "Enforce directroy permissions"
+    - "Keycloak Restart"
+  ansible.builtin.template:
+    src: cache-ispn.xml.j2
+    dest: "{{ keycloak_service_path }}/latest/conf/cache-ispn.xml"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0600'
+    backup: true

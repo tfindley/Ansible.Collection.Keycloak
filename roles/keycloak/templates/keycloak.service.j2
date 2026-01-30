@@ -1,0 +1,27 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Keycloak SSO Server
+Documentation=https://keycloak.org/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# EnvironmentFile=-{{ keycloak_service_path }}/keycloak.sysconfig
+User={{ keycloak_service_user }}
+Group={{ keycloak_service_group }}
+PIDFile={{ keycloak_service_pid }}
+WorkingDirectory={{ keycloak_service_path }}/latest
+
+ExecStart={{ keycloak_service_path }}/latest/bin/kc.sh start --optimized
+
+Restart=on-failure
+RestartSec=30
+PrivateTmp=true
+
+{% if keycloak_https_port == '443' or keycloak_http_port == '80' %}
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+{% endif %}
+
+[Install]
+WantedBy=multi-user.target

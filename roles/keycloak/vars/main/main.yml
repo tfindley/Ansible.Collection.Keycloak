@@ -1,0 +1,38 @@
+---
+# vars file for keycloak
+keycloak_database: "postgres"
+
+keycloak_data_directories:
+  - name: "{{ keycloak_service_path }}/keycloak-{{ keycloak_version }}/bin"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: "0755"
+  - name: "{{ keycloak_service_path }}/keycloak-{{ keycloak_version }}/conf"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: "0750"
+  - name: "{{ keycloak_service_path }}/keycloak-{{ keycloak_version }}/lib"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: "0755"
+  - name: "{{ keycloak_service_path }}/keycloak-{{ keycloak_version }}/logs"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: "0750"
+  - name: "{{ keycloak_service_path }}/keycloak-{{ keycloak_version }}/providers"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: "0750"
+  - name: "{{ keycloak_service_path }}/keycloak-{{ keycloak_version }}/themes"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: "0750"
+
+_keycloak_prereq_install:
+  Debian:
+    - "openjdk-{{ keycloak_java_version }}-jre-headless"
+    - expect
+  RedHat:
+    - "java-{{ keycloak_java_version }}-openjdk-headless"
+    - expect
+keycloak_prereq_install: "{{ _keycloak_prereq_install[ansible_os_family] }}"

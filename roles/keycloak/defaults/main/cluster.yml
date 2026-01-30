@@ -1,0 +1,14 @@
+---
+keycloak_cluster_enabled: false
+keycloak_cluster_mode: "tcp"
+keycloak_cluster_encryption: true
+
+keycloak_cluster_symkey_path: "{{ keycloak_service_path }}/symkey/keycloak_symkey.jks"
+keycloak_cluster_symkey_pass: ""
+
+keycloak_cluster_symkey_cn: "{{ keycloak_hostname }}"
+keycloak_cluster_symkey_ou: "ORGANIZATION-UNIT"
+keycloak_cluster_symkey_o: "ORGANIZATION"
+keycloak_cluster_symkey_l: "CITY"
+keycloak_cluster_symkey_st: "STATE"
+keycloak_cluster_symkey_c: "COUNTRY"

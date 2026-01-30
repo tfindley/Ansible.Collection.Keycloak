@@ -1,0 +1,32 @@
+---
+
+- name: Start - Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Start - Keycloak Start service
+  ansible.builtin.systemd:
+    name: keycloak
+    enabled: true
+    state: started
+  become: true
+
+- name: Start - Wait until keycloak becomes active (HTTP)
+  ansible.builtin.uri:
+    url: "http://{{ ansible_default_ipv4.address }}:{{ keycloak_http_port }}/realms/master/.well-known/openid-configuration"
+  register: keycloak_status
+  until: keycloak_status.status == 200
+  retries: 25
+  delay: 10
+  when:
+    - keycloak_http_enabled  | bool
+
+- name: Start - Wait until keycloak becomes active (HTTPS)
+  ansible.builtin.uri:
+    url: "https://{{ ansible_default_ipv4.address }}:{{ keycloak_https_port }}/realms/master/.well-known/openid-configuration"
+    validate_certs: "{{ keycloak_override_validatecerts | default(omit) }}"
+  register: keycloak_status
+  until: keycloak_status.status == 200
+  retries: 25
+  delay: 10
+  when:
+    - keycloak_https_enabled | bool

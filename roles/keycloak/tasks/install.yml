@@ -1,0 +1,100 @@
+---
+# tasks file for keycloak
+
+- name: Install - Keycloak Stop if service is already running (upgrade)
+  become: true
+  when:
+    - "'keycloak.service' in services"
+    - ansible_facts.services['keycloak.service'].state == 'running'
+  ansible.builtin.service:
+    name: keycloak
+    state: stopped
+
+
+- name: Install - Create install directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ keycloak_service_path }}"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0770'
+    state: directory
+
+- name: Install - Create directories in keycloak_service_path
+  become: true
+  loop: "{{ keycloak_data_directories }}"
+  loop_control:
+    label: "{{ item.name }}"
+  ansible.builtin.file:
+    path: "{{ item.name }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+
+- name: Install - Download keycloak (with Checksum validation)
+  become: true
+  when: keycloak_download_sha is defined
+  block:
+
+    - name: Install - Fetch SHA1 and extract checksum value
+      become: false
+      register: keycloak_download_checksum
+      ansible.builtin.uri:
+        url: "{{ keycloak_download_sha }}"
+        return_content: true
+
+    - name: Install - Download keycloak and compare against checksum (sha1)
+      become: true
+      register: keycloak_downloadfile
+      ansible.builtin.get_url:
+        url: "{{ keycloak_download_url }}"
+        dest: "{{ keycloak_service_temp }}"
+        checksum: "{{ 'sha1:' + keycloak_download_checksum.content }}"
+        owner: "{{ keycloak_service_user }}"
+        group: "{{ keycloak_service_group }}"
+        mode: '0600'
+
+    - name: Install - Extract keycloak to target directory
+      become: true
+      ansible.builtin.unarchive:
+        src: "{{ keycloak_downloadfile.dest }}"
+        dest: "{{ keycloak_service_path }}"
+        owner: "{{ keycloak_service_user }}"
+        group: "{{ keycloak_service_group }}"
+        remote_src: true
+
+    - name: Install - Remove archive file
+      become: true
+      ansible.builtin.file:
+        path: "{{ keycloak_downloadfile.dest }}"
+        state: absent
+
+- name: Install - Download keycloak (without Checksum validation)
+  become: true
+  when: keycloak_download_sha is not defined
+  ansible.builtin.unarchive:
+    src: "{{ keycloak_download_url }}"
+    creates: "{{ keycloak_service_path }}"
+    dest: "{{ keycloak_service_path }}"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    remote_src: true
+
+- name: Install - Create Directory Symbolic Link (latest)
+  become: true
+  ansible.builtin.file:
+    src: "{{ keycloak_service_path }}/keycloak-{{ keycloak_version }}"
+    dest: "{{ keycloak_service_path }}/latest"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    state: link
+
+- name: Install - Create App Symbolic Link (latest)
+  become: true
+  ansible.builtin.file:
+    src: "{{ keycloak_service_path }}/latest/bin/kc.sh"
+    dest: "/usr/sbin/kc"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    state: link

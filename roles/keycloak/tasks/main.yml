@@ -1,0 +1,61 @@
+---
+# tasks file for keycloak
+
+- name: Gather Facts
+  ansible.builtin.setup:
+
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
+# Execute prereq checks.
+- name: Hand off to Assert Task
+  ansible.builtin.include_tasks: assert.yml
+
+# Execute preflight checks.
+- name: Hand off to PreFlight Task
+  ansible.builtin.include_tasks: preflight.yml
+
+# Execute prereq checks.
+- name: Hand off to User Task
+  ansible.builtin.include_tasks: user.yml
+
+# Execute Installation.
+- name: Hand off to Install Task
+  ansible.builtin.include_tasks: install.yml
+  when: not keycloak_installed.stat.exists
+
+- name: Hand off to TLS task
+  ansible.builtin.include_tasks: tls/main.yml
+
+# Execute keycloak initialization
+# Only execute this if the keycloak_initialize_trigger has been enabled
+- name: Hand off to initialization task
+  run_once: true
+  when:
+    - keycloak_initialize_trigger
+  ansible.builtin.include_tasks: initialize.yml
+
+# Execute configuration.
+- name: Hand off to Config Task
+  ansible.builtin.include_tasks: config.yml
+
+# Configure Firewall.
+- name: Hand off to UFW task
+  when: # Only execute this task if UFW is deteted as installed.
+    - "'ufw' in services"
+    - ansible_facts.services['ufw'].state == 'running'
+  ansible.builtin.include_tasks: firewall/ufw.yml
+
+- name: Hand off to FirewallD task
+  when: # Only execute this task if firewalld is deteted as installed.
+    - "'firewalld.service' in services"
+    - ansible_facts.services['firewalld.service'].state == 'running'
+  ansible.builtin.include_tasks: firewall/firewalld.yml
+
+- name: Hand off to Symmetric Key generation task
+  when: keycloak_cluster_enabled
+  ansible.builtin.include_tasks: symmetric_encryption/main.yml
+
+# Execute service start.
+- name: Hand off to Service Start task
+  ansible.builtin.include_tasks: start.yml

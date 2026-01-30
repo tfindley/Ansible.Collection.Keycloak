@@ -1,0 +1,13 @@
+---
+# tasks file for keycloak
+- name: PreFlight - Install prerequisite packages
+  with_items: "{{ keycloak_prereq_install }}"
+  ansible.builtin.package:
+    name: "{{ item }}"
+    state: present
+    update_cache: true
+
+- name: PreFlight - Check if Keycloak is installed
+  register: keycloak_installed
+  ansible.builtin.stat:
+    path: "{{ keycloak_service_path }}/keycloak-{{ keycloak_version }}"

@@ -1,0 +1,41 @@
+---
+# Disabling QA for ansible.builtin.command as linter always flags these.
+# This is the preferred way of doing this for now, however there is a community
+# module for Java Keytool which we could switch to long term.
+- name: SymetricEncryption.GenKey - Build keystore # noqa: no-changed-when
+  ansible.builtin.command: >
+    keytool -genkey
+    -alias keycloak
+    -keyalg RSA
+    -keystore {{ keycloak_cluster_symkey_path }}
+    -keysize 2048
+    -storepass {{ keycloak_cluster_symkey_pass }}
+    -dname 'CN={{ keycloak_cluster_symkey_cn }},
+    OU={{ keycloak_cluster_symkey_ou }},
+    O={{ keycloak_cluster_symkey_o }},
+    L={{ keycloak_cluster_symkey_l }},
+    ST={{ keycloak_cluster_symkey_st }},
+    C={{ keycloak_cluster_symkey_c }}'
+
+- name: SymetricEncryption.GenKey - Generate new key # noqa: no-changed-when
+  ansible.builtin.command: >
+    keytool -genseckey
+    -keyalg aes
+    -keysize 192
+    -keystore {{ keycloak_cluster_symkey_path }}
+    -storepass {{ keycloak_cluster_symkey_pass }}
+    -alias symkey
+
+- name: SymetricEncryption.GenKey - Set keystore file permisions
+  ansible.builtin.file:
+    path: "{{ keycloak_cluster_symkey_path }}"
+    state: 'file'
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0600'
+
+- name: SymetricEncryption.GenKey - Pull generated keystore back to host
+  ansible.builtin.fetch:
+    src: "{{ keycloak_cluster_symkey_path }}"
+    dest: /tmp/keycloak_symkey.jks
+    flat: true

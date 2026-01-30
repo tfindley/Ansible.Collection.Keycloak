@@ -1,0 +1,105 @@
+---
+# handlers file for keycloak
+
+- name: Daemon Reload
+  ansible.builtin.systemd:
+    daemon_reload: true
+  become: true
+
+# ----------
+
+- name: "UFW Reload"
+  become: true
+  community.general.ufw:
+    state: reloaded
+
+# ----------
+
+- name: "FirewallD Start"
+  ansible.builtin.service:
+    name: firewalld
+    state: started
+  become: true
+
+- name: "FirewallD Restart"
+  ansible.builtin.service:
+    name: firewalld
+    state: restarted
+  become: true
+
+- name: "FirewallD Stop"
+  ansible.builtin.service:
+    name: firewalld
+    state: stopped
+  become: true
+
+- name: "FirewallD Reload"
+  ansible.builtin.service:
+    name: firewalld
+    state: reloaded
+  become: true
+
+- name: "FirewallD Enabled"
+  ansible.builtin.service:
+    name: firewalld
+    enabled: true
+  become: true
+
+# ----------
+
+- name: "KeepAliveD Restart"
+  ansible.builtin.service:
+    name: keepalived
+    state: restarted
+  become: true
+
+- name: "KeepAliveD Enabled"
+  ansible.builtin.service:
+    name: keepalived
+    enabled: true
+  become: true
+
+# ----------
+
+- name: "New Keycloak Image" # Creates a new and optimized server image
+  ansible.builtin.command: /opt/keycloak/latest/bin/kc.sh build # noqa: no-changed-when
+
+- name: "Enforce directroy permissions"
+  ansible.builtin.file:
+    path: "{{ item.name }}"
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ keycloak_data_directories }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Keycloak Start
+  ansible.builtin.service:
+    name: keycloak
+    state: started
+  become: true
+
+- name: Keycloak Restart
+  ansible.builtin.service:
+    name: keycloak
+    state: restarted
+  become: true
+
+- name: Keycloak Stop
+  ansible.builtin.service:
+    name: keycloak
+    state: stopped
+  become: true
+
+- name: Keycloak Enable
+  ansible.builtin.service:
+    name: keycloak
+    enabled: true
+  become: true
+
+- name: Keycloak Disable
+  ansible.builtin.service:
+    name: keycloak
+    enabled: false
+  become: true

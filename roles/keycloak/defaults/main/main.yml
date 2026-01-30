@@ -1,0 +1,50 @@
+---
+# defaults file for keycloak
+# keycloak_version: "22.0.3"
+keycloak_version: 26.5.2
+keycloak_download_url: "https://github.com/keycloak/keycloak/releases/download/{{ keycloak_version }}/keycloak-{{ keycloak_version }}.tar.gz"
+keycloak_download_sha: "{{ keycloak_download_url }}.sha1"
+keycloak_hostname: "{{ ansible_hostname }}"
+# keycloak_hostname_admin_url:  # https://<addr>:<port>/<path>
+
+keycloak_service_user: "keycloak"
+keycloak_service_group: "keycloak"
+keycloak_service_temp: "/tmp"
+keycloak_service_path: "/opt/keycloak"
+keycloak_service_pid: "{{ keycloak_service_path }}/keycloak.pid"
+
+# keycloak_proxy: ""  # Deprecated in 24
+# keycloak_proxy_headers: ""  # ref: https://www.keycloak.org/server/reverseproxy#_configure_the_reverse_proxy_headers
+keycloak_proxy_protocol_enabled: false  # Enable the HAProxy Protocol - ref: https://www.keycloak.org/server/reverseproxy#_proxy_protocol
+keycloak_spi: ""  # ref: https://www.keycloak.org/server/reverseproxy#_enable_sticky_sessions
+
+keycloak_observability_metrics: true
+keycloak_observability_health: true
+
+# keycloak_ajp_port: 8009  # unused
+keycloak_jgroups_port: 7600
+keycloak_jgroups_mcast_addr: "239.2.4.6"
+keycloak_jgroups_mcast_port: 43366
+
+keycloak_truststore_paths: []
+# keycloak_truststore_paths_string: "{% for path in keycloak_truststore_paths %}{{ path }}{% if not loop.last %},{% endif %}{% endfor %}"
+# keycloak_truststore_pass: ""
+
+# keycloak_java_version: 17
+keycloak_java_version: 25
+
+keycloak_log_enabled: true
+keycloak_log_output: 'file'
+keycloak_log_level: 'info'
+keycloak_log_file: "{{ keycloak_service_path }}/keycloak-{{ keycloak_version }}/logs/keycloak.log"
+keycloak_log_format: '%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%c] (%t) %s%e%n'
+
+# ---------------------------------
+
+# --- Initialization variables ----
+keycloak_initialize_trigger: false
+keycloak_initialize_admin_user: "admin"
+keycloak_initialize_admin_pass: "changeme"
+
+# --- Override variables ----
+keycloak_override_validatecerts: true

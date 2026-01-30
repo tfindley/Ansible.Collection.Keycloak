@@ -1,0 +1,7 @@
+skip_list:
+    - 'no-changed-when'
+    - 'line-length'
+
+exclude_paths:
+    - docs/
+    - tests/

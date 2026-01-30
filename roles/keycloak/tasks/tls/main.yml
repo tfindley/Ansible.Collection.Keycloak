@@ -1,0 +1,17 @@
+# ---
+
+- name: Keycloak.TLS.Main - handoff to Cert Task
+  ansible.builtin.include_tasks: tls/cert.yml
+  when:
+    - keycloak_https_mode == 'cert'
+    - keycloak_https_crt_file is defined and keycloak_https_crt_file | length > 0
+    - keycloak_https_crt_path is defined and keycloak_https_crt_path | length > 0
+    - keycloak_https_key_file is defined and keycloak_https_key_file | length > 0
+    - keycloak_https_key_path is defined and keycloak_https_key_path | length > 0
+
+- name: Keycloak.TLS.Main - handoff to Java Keystore Task
+  ansible.builtin.include_tasks: tls/jks.yml
+  when:
+    - keycloak_https_mode == 'jks'
+    - keycloak_https_jks_pass is defined and keycloak_https_jks_pass | length > 0
+    - keycloak_https_jks_path is defined and keycloak_https_jks_path | length > 0

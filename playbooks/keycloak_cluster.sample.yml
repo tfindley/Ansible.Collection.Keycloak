@@ -1,0 +1,92 @@
+---
+- name: Keycloak Cluster deployment
+  become: true
+  gather_facts: true
+  hosts:
+    - tags_service_keycloak_cluster
+  roles:
+    - role: 'tfindley.keycloak.keycloak'
+
+  vars:
+    keycloak_override_validatecerts: false
+    keycloak_initialize_trigger: false
+    keycloak_initialize_admin_user: "adminusername"
+    keycloak_initialize_admin_pass: "AdminUserPa55"
+
+    # keycloak_proxy: "edge"  # Deprecated in 24
+    # keycloak_proxy_headers: ''
+    keycloak_proxy_protocol_enabled: false
+    keycloak_ajp_port: '8009'
+
+    keycloak_cluster_enabled: true
+    keycloak_cluster_encryption: true
+    keycloak_cluster_mode: tcp
+    keycloak_cluster_symkey_path: /opt/keycloak/symkey/kc_symkey.jks
+    keycloak_cluster_symkey_pass: SomeVery5ecurePa55w0rd
+
+    keycloak_cluster_symkey_c: US
+    keycloak_cluster_symkey_cn: keycloak.dmifflin.com
+    keycloak_cluster_symkey_l: Scranton
+    keycloak_cluster_symkey_o: Dunder Mifflin Paper Company Inc
+    keycloak_cluster_symkey_ou: IT
+    keycloak_cluster_symkey_st: Pennsylvania
+
+    keycloak_hostname: keycloak.dmifflin.com
+    # keycloak_hostname_admin_url: admin-keycloak.dmifflin.local
+    # keycloak_http_hostname_strict:
+    # keycloak_https_hostname_strict:
+
+    keycloak_http_enabled: false
+    keycloak_http_port: '8080'
+    keycloak_https_crt_path: "/opt/keycloak/ssl/server.crt.pem"
+    keycloak_https_crt_file: "{{ lookup('ansible.builtin.file',
+      '~/dev/ssl/datacore.vib.local/crt/live/sso.datacore.vib.local/sso.datacore.vib.local.fullchain.crt') }}"  # must be a full chain
+    keycloak_https_key_path: /opt/keycloak/ssl/server.key.pem
+    keycloak_https_key_file: "{{ lookup('ansible.builtin.file',
+      '~/dev/ssl/datacore.vib.local/crt/live/sso.datacore.vib.local/sso.datacore.vib.local.key') }}"
+
+    keycloak_https_enabled: true
+    keycloak_https_jks_file:
+    keycloak_https_jks_pass: changeme
+    keycloak_https_jks_path: /opt/keycloak/ssl/keycloak_cert.jks
+    keycloak_https_mode: cert
+    keycloak_https_port: '8443'
+
+    # Set your Java version here.
+    # Don't forget about availability on your OS/version and compatibility with Keycloak version
+    # keycloak_java_version: 21  # upto 25.0.6
+    # keycloak_java_version: 23  # 26.0.0 and above
+    keycloak_java_version: 25  # RHEL 10 requires 25 as only Java 21 and 25 are available
+
+    keycloak_jgroups_mcast_addr: '239.2.4.6'
+    keycloak_jgroups_mcast_port: '43366'
+    keycloak_jgroups_port: '7600'
+
+    keycloak_log_enabled: true
+    keycloak_log_file: logs/keycloak.log
+    keycloak_log_format: '%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%c] (%t) %s%e%n'
+    keycloak_log_level: info
+    keycloak_log_output: file
+
+    keycloak_observability_health: true
+    keycloak_observability_metrics: true
+
+    keycloak_psql_dbname: keycloak_dev
+    keycloak_psql_hostname: '192.168.69.5'
+    keycloak_psql_password: kcdbpassword
+    keycloak_psql_port: '5432'
+    keycloak_psql_username: keycloak_dev
+    keycloak_psql_sslmode: "prefer"  # Set to disable if you're not using SSL
+    keycloak_psql_cert: "{{ lookup('ansible.builtin.file', '~/ssl/lab/psql/fullchain.pem') }}"  # Specify CA Cert or chain
+
+    keycloak_service_group: keycloak
+    keycloak_service_path: /opt/keycloak
+    keycloak_service_temp: /tmp
+    keycloak_service_user: keycloak
+
+    # Set our Keycloak version here
+    # Don't forget about your Java version
+    # keycloak_version: 24.0.5
+    # keycloak_version: 25.0.6  # up to v25 requires Java 21
+    # keycloak_version: 26.0.0  # Use Java 23 with version 26
+    keycloak_version: 26.5.2  # v26.5 works with Java 25 on RHEL 10

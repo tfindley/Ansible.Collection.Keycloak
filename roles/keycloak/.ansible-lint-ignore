@@ -1,0 +1,7 @@
+# This file contains ignore rule violations for ansible-lint
+roles/keycloak/defaults/main.yml yaml[line-length]
+roles/keycloak/handlers/main.yml no-changed-when
+roles/keycloak/tasks/assert.yml var-naming[no-role-prefix]
+roles/keycloak/tasks/initialize.yml no-changed-when
+roles/keycloak/tasks/symmetric_encryption/genkey.yml no-changed-when
+roles/keycloak/vars/main.yml yaml[line-length]

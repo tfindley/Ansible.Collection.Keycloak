@@ -1,0 +1,37 @@
+# Task file for keycloak
+---
+- name: TLS.cert - Ensure cert directory exist
+  ansible.builtin.file:
+    path: "{{ keycloak_https_crt_path | dirname }}"
+    state: directory
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0700'
+
+- name: TLS.cert - Create Cert File
+  ansible.builtin.copy:
+    dest: "{{ keycloak_https_crt_path }}"
+    content: "{{ keycloak_https_crt_file }}"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0600'
+    backup: true
+  notify: "Keycloak Restart"
+
+- name: TLS.cert - Ensure key directory exist
+  ansible.builtin.file:
+    path: "{{ keycloak_https_key_path | dirname }}"
+    state: directory
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0700'
+
+- name: TLS.cert - Create Key File
+  ansible.builtin.copy:
+    dest: "{{ keycloak_https_key_path }}"
+    content: "{{ keycloak_https_key_file }}"
+    owner: "{{ keycloak_service_user }}"
+    group: "{{ keycloak_service_group }}"
+    mode: '0600'
+    backup: true
+  notify: "Keycloak Restart"

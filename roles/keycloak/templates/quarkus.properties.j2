@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+
+quarkus.transaction-manager.enable-recovery=true
+quarkus.infinispan-client.server-list=localhost
+quarkus.infinispan-client.client-intelligence=HASH_DISTRIBUTION_AWARE
+quarkus.infinispan-client.use-auth=true
+quarkus.infinispan-client.auth-username=supervisor
+quarkus.infinispan-client.auth-password=supervisor
+quarkus.infinispan-client.auth-realm=default
+quarkus.infinispan-client.auth-server-name=infinispan
+quarkus.infinispan-client.sasl-mechanism=SCRAM-SHA-512
+quarkus.infinispan-client.use-schema-registration=true
